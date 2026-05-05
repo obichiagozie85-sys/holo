@@ -1,6 +1,4 @@
-import Anthropic from '@anthropic-ai/sdk';
-
-const client = new Anthropic();
+import { callAI } from './aiProvider.js';
 
 export const ANALYSIS_MODES = {
   match_result: {
@@ -338,14 +336,6 @@ export async function runAnalysis(mode, matchData) {
   const ctx = buildContext(matchData);
   const prompt = modePromptFn(ctx, matchData.odds);
 
-  const response = await client.messages.create({
-    model: 'claude-opus-4-7',
-    max_tokens: 2000,
-    system: 'You are an elite football analytics AI specializing in betting markets. Always respond with valid JSON only — no markdown fences, no extra text. Where probabilities cover all outcomes they must sum to 100.',
-    messages: [{ role: 'user', content: prompt }],
-  });
-
-  const raw = response.content[0].text.trim();
-  const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  const cleaned = await callAI(prompt);
   return JSON.parse(cleaned);
 }

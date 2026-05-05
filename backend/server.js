@@ -5,6 +5,7 @@ import predictionsRouter from './routes/predictions.js';
 import fixturesRouter from './routes/fixtures.js';
 import analysisRouter from './routes/analysis.js';
 import historyRouter from './routes/history.js';
+import { getProviderInfo } from './services/aiProvider.js';
 
 dotenv.config();
 
@@ -19,17 +20,21 @@ app.use('/api', fixturesRouter);
 app.use('/api', analysisRouter);
 app.use('/api', historyRouter);
 
-app.get('/health', (_req, res) => res.json({
-  status: 'ok',
-  timestamp: new Date().toISOString(),
-  footballDataApi: !!process.env.FOOTBALL_DATA_API_KEY,
-  oddsApi: !!process.env.ODDS_API_KEY,
-  anthropicApi: !!process.env.ANTHROPIC_API_KEY,
-}));
+app.get('/health', (_req, res) => {
+  const ai = getProviderInfo();
+  res.json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    ai: { provider: ai.provider, model: ai.model, name: ai.name, configured: ai.configured },
+    footballDataApi: !!process.env.FOOTBALL_DATA_API_KEY,
+    oddsApi: !!process.env.ODDS_API_KEY,
+  });
+});
 
 app.listen(PORT, () => {
+  const ai = getProviderInfo();
   console.log(`Football Odds Analysis API on http://localhost:${PORT}`);
-  if (!process.env.FOOTBALL_DATA_API_KEY) console.warn('  FOOTBALL_DATA_API_KEY not set — live fixtures disabled');
-  if (!process.env.ODDS_API_KEY) console.warn('  ODDS_API_KEY not set — bookmaker odds disabled');
-  if (!process.env.ANTHROPIC_API_KEY) console.warn('  ANTHROPIC_API_KEY not set — AI analysis disabled');
+  console.log(`  AI provider : ${ai.name} (${ai.model}) — ${ai.configured ? 'KEY SET ✓' : `KEY MISSING — set ${ai.keyVar}`}`);
+  if (!process.env.FOOTBALL_DATA_API_KEY) console.warn('  football-data.org key not set — live fixtures disabled');
+  if (!process.env.ODDS_API_KEY)          console.warn('  Odds API key not set — bookmaker odds disabled');
 });

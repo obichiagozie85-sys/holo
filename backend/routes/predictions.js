@@ -1,9 +1,8 @@
 import express from "express";
-import Anthropic from "@anthropic-ai/sdk";
+import { callAI } from "../services/aiProvider.js";
 import { teamsDatabase, h2hDatabase, leagueAverages } from "../data/teamsData.js";
 
 const router = express.Router();
-const client = new Anthropic();
 
 function getH2HKey(team1, team2) {
   const key1 = `${team1}_${team2}`;
@@ -181,14 +180,7 @@ Based on ALL this data, provide your expert AI prediction in this EXACT JSON for
 }`;
 
   try {
-    const response = await client.messages.create({
-      model: "claude-opus-4-7",
-      max_tokens: 1500,
-      system: "You are an elite football analytics AI. Always respond with valid JSON only, no markdown code blocks, no extra text. Probabilities must sum to 100.",
-      messages: [{ role: "user", content: prompt }],
-    });
-
-    const raw = response.content[0].text.trim();
+    const raw = await callAI(prompt);
     const prediction = JSON.parse(raw);
 
     // Enforce probabilities sum to 100
